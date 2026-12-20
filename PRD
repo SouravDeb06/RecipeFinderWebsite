@@ -1,6 +1,6 @@
 # Page Flow Document: PantryChef (Ingredient-Based Recipe Finder)
 
-## 1. Project Overview
+## Page 1. Project Overview
 
 **What we're building:** A stateless, single-page web app that answers "what can I cook with what I have?" Users pick a cuisine mode (**Indian** or **International**), type ingredients as pills, and get recipes ranked by how well they match.
 
@@ -16,7 +16,7 @@
 
 ---
 
-## 2. User Types and Permissions
+## Page 2. User Types and Permissions
 
 **Single user type: Anonymous Visitor.**
 
@@ -30,7 +30,7 @@
 
 ---
 
-## 3. Navigation and Information Architecture
+## Page 3. Navigation and Information Architecture
 
 **Primary structure:** One page, no sidebar, no multi-item navbar. A slim top bar holds the app name and nothing else.
 
@@ -54,7 +54,7 @@
 
 ---
 
-## 4. Core User Flows
+## Page 4. Core User Flows
 
 **Flow 1: Find Recipes (primary)**
 Entry Point: `/` | Prerequisites: None
@@ -98,7 +98,7 @@ Entry Point: Zero or low-match search
 
 ---
 
-## 5. Detailed Page Specifications
+## Page 5. Detailed Page Specifications
 
 ### Page: Recipe Finder (Home)
 **Route:** `/` | **Purpose:** Single working surface for the whole experience. | **User Access:** Everyone.
@@ -197,7 +197,7 @@ Entry Point: Zero or low-match search
 
 ---
 
-## 6. Mock Data Strategy
+## Page 6. Mock Data Strategy
 
 - **Files:** `recipes-indian.json` (45), `recipes-international.json` (45), `ingredient-aliases.json`, `staples.json` (per cuisine).
 - **Approach:** Hand-written and hardcoded, not generated, so ingredient combinations are believable.
@@ -208,7 +208,7 @@ Entry Point: Zero or low-match search
 
 ---
 
-## 7. Interaction Patterns and Micro-interactions
+## Page 7. Interaction Patterns and Micro-interactions
 
 - **Modal for recipe detail;** inline expansion for staples; no new pages.
 - **Pills:** pop-in animation; X to remove.
@@ -218,7 +218,7 @@ Entry Point: Zero or low-match search
 
 ---
 
-## 8. Edge Cases and Error Handling
+## Page 8. Edge Cases and Error Handling
 
 - **Loading:** Skeleton cards on every search and cuisine switch.
 - **Empty states:** Guided messages with clickable example sets (Section 5).
@@ -230,7 +230,7 @@ Entry Point: Zero or low-match search
 
 ---
 
-## 9. Performance and UX Considerations
+## Page 9. Performance and UX Considerations
 
 - **Pagination:** Show the first 12 results with a "Show more" button (not infinite scroll, so the modal and scroll position stay predictable).
 - **Lazy loading:** Images load lazily with fixed aspect ratios to avoid layout shift.
@@ -238,7 +238,7 @@ Entry Point: Zero or low-match search
 
 ---
 
-## 10. Implementation Checklist
+## Page 10. Implementation Checklist
 
 ### Recipe Finder
 - [ ] Build layout, Cuisine Switcher, input, pills
