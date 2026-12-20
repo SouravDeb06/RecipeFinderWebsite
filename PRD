@@ -1,0 +1,263 @@
+# Page Flow Document: PantryChef (Ingredient-Based Recipe Finder)
+
+## 1. Project Overview
+
+**What we're building:** A stateless, single-page web app that answers "what can I cook with what I have?" Users pick a cuisine mode (**Indian** or **International**), type ingredients as pills, and get recipes ranked by how well they match.
+
+**Target users:** Home cooks, mainly in India, standing in a kitchen (often on a phone) with random ingredients and no plan.
+
+**Primary goal:** From landing to a chosen recipe in under 60 seconds.
+
+**Business objectives:** Validate the core matching experience with mock data, then swap in a real API without UI changes.
+
+**Success metrics (MVP):** Percentage of visitors who run a search; average ingredients added per session; recipe-modal open rate per search.
+
+**Scope:** No accounts, no saving, no grocery lists, no dietary filters. 90 mock recipes (45 Indian, 45 International), kept strictly separate.
+
+---
+
+## 2. User Types and Permissions
+
+**Single user type: Anonymous Visitor.**
+
+- **Access:** Full access to every feature. No login, roles, or tiers.
+- **Can:** Switch cuisine mode, add/remove ingredients, run searches, toggle pantry staples, open recipes.
+- **Cannot:** Save, favorite, or share recipes (post-MVP).
+- **Session state:** Cuisine mode, ingredients, and staple toggles live in memory only and reset on refresh.
+- **Default mode:** **Indian** on first load, reflecting the primary audience.
+- **Authentication considerations:** None now. Keep the data layer free of user-specific assumptions so accounts can be added later.
+- **Future roles (post-MVP, not built):** Registered User (saved recipes, persistent pantry), Admin (recipe management).
+
+---
+
+## 3. Navigation and Information Architecture
+
+**Primary structure:** One page, no sidebar, no multi-item navbar. A slim top bar holds the app name and nothing else.
+
+**Cuisine Switcher:** A two-option segmented control (**Indian | International**) placed directly above the ingredient input, because it frames everything below it.
+
+**Routes:**
+- `/` Finder (input, results, and the recipe modal as an overlay)
+- `*` 404 Not Found page, with a link back to `/`
+
+**Secondary navigation:** None. The recipe modal is not a route in the MVP.
+
+**Breadcrumbs:** Not applicable.
+
+**Search:** The ingredient input is the search. It offers type-ahead suggestions from the active cuisine's ingredient vocabulary, and it understands aliases (coriander/cilantro, curd/yogurt, brinjal/eggplant, capsicum/bell pepper).
+
+**Mobile differences:**
+- Cuisine Switcher spans the full width.
+- Recipe modal becomes a full-screen sheet.
+- Pantry panel expands inline, not as a popover.
+- Popular ingredient suggestions scroll horizontally.
+
+---
+
+## 4. Core User Flows
+
+**Flow 1: Find Recipes (primary)**
+Entry Point: `/` | Prerequisites: None
+1. Lands on page → Indian mode active, input focused, example sets shown
+2. Types "potato," presses Enter → Pill appears, input clears
+3. Adds "onion," "tomato" → Pills stack in a wrapping row
+4. Clicks "Find Recipes" → Results grid renders, ranked by match %
+5. Adds "paneer" → Results re-rank live with a short transition
+
+Success State: Ranked cards with match badges. Error Scenarios: Zero matches (see Flow 5). Alternative Paths: Click an example set to auto-fill and search.
+
+**Flow 2: Switch Cuisine**
+Entry Point: Cuisine Switcher | Prerequisites: None
+1. Clicks "International" → Switcher updates
+2. System keeps current pills → Pills stay, staples list swaps to Western basics
+3. If a search already ran → Results immediately re-rank from the International dataset
+
+Success State: Only International recipes appear. Error Scenarios: Pills with no matches in the new cuisine show the zero-match state. Alternative Paths: Switching before the first search only changes example sets and staples.
+
+**Flow 3: Adjust Pantry Staples**
+Entry Point: "Pantry staples assumed" line | Prerequisites: None
+1. Clicks the line → Panel expands with toggle chips
+2. Toggles off "garam masala" → Chip dims; recipes needing it now list it as missing
+3. Results re-rank live if a search has run
+
+Success State: Match percentages reflect the user's real kitchen. Alternative Paths: Toggle back on to restore.
+
+**Flow 4: View a Recipe**
+Entry Point: Recipe card | Prerequisites: Results visible
+1. Clicks a card → Modal opens, background scroll locks
+2. Reads ingredients and steps → Missing items highlighted
+3. Presses Escape / X / backdrop → Modal closes, scroll position preserved
+
+Success State: User returns to the exact results view. Error Scenarios: Image fails to load → placeholder shown.
+
+**Flow 5: Recover from Empty or Weak Results**
+Entry Point: Zero or low-match search
+1. Zero matches → "No recipes match yet" with a tip and clickable example sets
+2. All matches below 30% → Results show with a "Closest matches" banner
+3. Clicks an example set → Pills replace current ones, search runs
+
+---
+
+## 5. Detailed Page Specifications
+
+### Page: Recipe Finder (Home)
+**Route:** `/` | **Purpose:** Single working surface for the whole experience. | **User Access:** Everyone.
+
+**Layout Structure:**
+- **Header:** App name only.
+- **Main Content:** Cuisine Switcher → ingredient input + pills → "Find Recipes" button → pantry staples line → results area.
+- **Sidebar / Footer:** None (footer holds a one-line mock-data disclaimer).
+
+```
++----------------------------------------+
+| PantryChef                             |
+| [ Indian | International ]             |
+| [ type an ingredient...        ] [Add] |
+| (potato x) (onion x) (tomato x)        |
+| [ Find Recipes ]                       |
+| Pantry staples assumed  v              |
+|----------------------------------------|
+| [Card] [Card] [Card]                   |
+| [Card] [Card] [Card]                   |
++----------------------------------------+
+```
+
+**Primary Data Displayed (per card):**
+- Image: dish photo
+- Title: recipe name
+- Cook time and difficulty (Easy / Medium / Hard)
+- Match badge: "You have 5 of 7"
+- Missing line: first 2-3 missing items plus "+N more"
+- "Best match" label on the top result
+
+**User Actions:**
+- Add pill: Enter or Add button; duplicates ignored.
+- Remove pill: X on the pill; Backspace on empty input removes the last pill.
+- Find Recipes: first search; afterwards secondary, since results update live.
+- Open recipe: click card, opens modal.
+
+**Interactions:**
+- Hover: card lifts slightly; the pointer indicates it's clickable.
+- Live re-rank: 200ms reorder transition.
+- Example sets: one click fills pills and searches.
+
+**State Variations:**
+- Loading: skeleton cards for ~400ms (simulated delay).
+- Pre-search: prompt plus example sets.
+- Zero matches: guidance message plus example sets.
+- Weak matches: "Closest matches" banner.
+- Error: friendly message with "Try again."
+
+**Ranking Rules:** Match % descending, then fewer missing ingredients, then shorter cook time, then alphabetical. Only recipes with at least one matched ingredient appear.
+
+**Filtering/Sorting:** None in MVP; ranking is automatic.
+
+**Mobile Considerations:** Single-column cards; sticky "Find Recipes" button once pills exist; input uses a mobile-friendly keyboard with Enter/"Go" to add.
+
+**Edge Cases:** 20+ pills (wrap, scroll limit, soft cap of 25). Pasted comma-separated text becomes multiple pills. Unrecognized ingredient still becomes a pill, with a subtle "not in our recipes" hint.
+
+### Page: Recipe Detail Modal
+**Route:** none (overlay on `/`) | **Purpose:** Full recipe without leaving results. | **User Access:** Everyone.
+
+**Layout:** Header with title and close button; hero image; meta row (cook time, difficulty, servings); two content blocks.
+
+```
++------------------------------+
+| Palak Paneer              [X]|
+| [ hero image ]               |
+| 30 min | Medium | Serves 4   |
+| You have 5 of 7              |
+| INGREDIENTS                  |
+|  [x] paneer  [x] spinach     |
+|  [ ] cream (missing)         |
+|  Pantry: salt, turmeric      |
+| STEPS                        |
+|  1. ...  2. ...              |
++------------------------------+
+```
+
+**Primary Data Displayed:** Ingredients (have / missing / pantry staple, with toggled-off staples flagged), numbered steps, meta details.
+
+**User Actions:** Close via X, Escape, or backdrop. Previous/Next recipe arrows (desktop).
+
+**State Variations:** Image error → placeholder. Missing data → section hidden gracefully.
+
+**Mobile:** Full-screen sheet, sticky close button, swipe-down to close.
+
+**Edge Cases:** Opening a recipe, then changing pills in the background is not possible (modal blocks input), so the state stays consistent.
+
+### Component Surface: Pantry Staples Panel
+**Purpose:** Let users correct the assumed staples. **Indian staples:** salt, oil, water, sugar, turmeric, cumin, red chili powder, coriander powder, garam masala. **International staples:** salt, pepper, oil, water, sugar, butter, flour.
+- Collapsed: single line "Pantry staples assumed."
+- Expanded: toggle chips. Toggling updates results live.
+- Each cuisine keeps its own toggle state in memory.
+
+### Page: Not Found
+**Route:** `*` | Simple message and a "Back to recipes" button.
+
+---
+
+## 6. Mock Data Strategy
+
+- **Files:** `recipes-indian.json` (45), `recipes-international.json` (45), `ingredient-aliases.json`, `staples.json` (per cuisine).
+- **Approach:** Hand-written and hardcoded, not generated, so ingredient combinations are believable.
+- **Overlap design:** Each cuisine is built around 12-15 core ingredients (Indian: onion, tomato, potato, paneer, dal, rice, spinach, egg, cauliflower; International: chicken, pasta, cheese, egg, onion, tomato, potato, rice, beef).
+- **Key fields:** `id`, `title`, `cuisine`, `image`, `cookTimeMins`, `difficulty`, `servings`, `ingredients[{name, isStaple}]`, `steps[]`.
+- **Indian set examples:** Dal Tadka, Aloo Gobi, Chana Masala, Palak Paneer, Egg Bhurji, Poha, Upma, Aloo Paratha, Rajma, Khichdi.
+- **Service:** `searchRecipes(cuisine, ingredients, toggledOffStaples)` returns ranked results after a simulated delay. Its signature matches a future API call.
+
+---
+
+## 7. Interaction Patterns and Micro-interactions
+
+- **Modal for recipe detail;** inline expansion for staples; no new pages.
+- **Pills:** pop-in animation; X to remove.
+- **Re-rank:** 200ms slide/fade.
+- **Toasts:** Used sparingly, e.g., "Duplicate ingredient ignored" and "Showing International recipes."
+- **Confirmations:** None needed (nothing destructive). A "Clear all" link on pills resets without a dialog.
+
+---
+
+## 8. Edge Cases and Error Handling
+
+- **Loading:** Skeleton cards on every search and cuisine switch.
+- **Empty states:** Guided messages with clickable example sets (Section 5).
+- **Validation:** Trim whitespace, lowercase, strip punctuation, ignore empty input, cap at 25 pills.
+- **Aliases:** "curd" and "yogurt" resolve to the same ingredient.
+- **Network/data failure:** Friendly error with retry (relevant once the real API arrives).
+- **Permission denied:** Not applicable in the MVP.
+- **Cuisine mismatch:** Pills with no matches in the new cuisine trigger the zero-match state with suggestions.
+
+---
+
+## 9. Performance and UX Considerations
+
+- **Pagination:** Show the first 12 results with a "Show more" button (not infinite scroll, so the modal and scroll position stay predictable).
+- **Lazy loading:** Images load lazily with fixed aspect ratios to avoid layout shift.
+- **Optimistic updates:** Pills appear instantly; results re-rank without blocking input.
+
+---
+
+## 10. Implementation Checklist
+
+### Recipe Finder
+- [ ] Build layout, Cuisine Switcher, input, pills
+- [ ] Implement search, live re-rank, ranking rules
+- [ ] Handle loading, empty, zero-match, weak-match, error states
+- [ ] Add mobile responsiveness and sticky button
+
+### Recipe Detail Modal
+- [ ] Build modal and full-screen mobile sheet
+- [ ] Show have / missing / staple ingredient states
+- [ ] Handle close behaviors and image fallback
+
+### Pantry Staples Panel
+- [ ] Per-cuisine staple lists and toggles
+- [ ] Live re-ranking on toggle
+
+### Mock Data and Service
+- [ ] Write 45 Indian and 45 International recipes
+- [ ] Alias map and `searchRecipes` service
+
+### Not Found
+- [ ] Build 404 page
